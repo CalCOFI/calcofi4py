@@ -52,6 +52,16 @@ cc.cc_list_versions()[:3]
 # quality flags: obs.measurement_qual is each dataset's OWN code set (bottle/CTD 8 = suspect,
 # 9 = missing/bad; DIC WOCE 3/4/9). A flagged value is still a row — filter it:
 con.sql(f"SELECT * FROM obs o WHERE o.measurement_type = 'oxygen_ml_l' AND {cc.qual_ok_sql('o')}")
+
+# every bottle record: obs holds the bottle file's observations (RecInd 3 observed, 5 the CTD's
+# value in place of the bottle's); obs_bottle_full adds rec_ind and the records left out of obs
+# (7 interpolated to a standard depth, 6 an extra bottle at a duplicate depth, 4 not to be used)
+con_full = cc.cc_get_db(tables=["obs_bottle_full"])     # a supplemental table opens when named
+con_full.sql("""
+  SELECT rec_ind, count(*) AS n_temperatures
+  FROM obs_bottle_full WHERE measurement_type = 'temperature'
+  GROUP BY 1 ORDER BY 1
+""").df()
 ```
 
 To see what's in each table first: the [Schema explorer](https://calcofi.io/db-schema/).
