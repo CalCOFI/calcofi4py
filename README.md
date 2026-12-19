@@ -55,7 +55,10 @@ con.sql(f"SELECT * FROM obs o WHERE o.measurement_type = 'oxygen_ml_l' AND {cc.q
 
 # every bottle record: obs holds the bottle file's observations (RecInd 3 observed, 5 the CTD's
 # value in place of the bottle's); obs_bottle_full adds rec_ind and the records left out of obs
-# (7 interpolated to a standard depth, 6 an extra bottle at a duplicate depth, 4 not to be used)
+# (7 interpolated to a standard depth, 4 not to be used, 6 an extra bottle at a duplicate depth),
+# each with the source's own value. A 6 within 1 m of an observed bottle that agrees with it
+# (within the variable's 90th percentile of such differences, neither flagged) is averaged into
+# that bottle's obs value; obs_attribute marks it (bin_label 'mean_with_duplicate_bottle')
 con_full = cc.cc_get_db(tables=["obs_bottle_full"])     # a supplemental table opens when named
 con_full.sql("""
   SELECT rec_ind, count(*) AS n_temperatures
