@@ -274,7 +274,7 @@ def cc_get_db(
       ~216M rows, ``obs_mets_full`` ~20M) that are hosted + cataloged but
       excluded by default.
     - ``con``: register the views on an existing DuckDB connection (e.g. one
-      that already has the PostgreSQL database attached) instead of a new
+      that already has other databases attached) instead of a new
       in-memory one.
 
     A catalog may also carry **views** (:func:`catalog_views`): ``obs`` is one since

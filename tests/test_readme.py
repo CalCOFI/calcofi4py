@@ -6,8 +6,6 @@ the README is a test:
 
 - release blocks run against the promoted release whenever the network is there
   (CI on every push);
-- PostgreSQL blocks (any `cc_pg_*` call) need the tunnel and `~/.pgpass`, so they run
-  only with `CALCOFI_PG_TEST=1`, like tests/test_pg_live.py;
 - the release pipeline (CalCOFI/workflows `test_release.qmd`) runs this file against a
   freshly uploaded, not-yet-promoted release by setting `CALCOFI_RELEASE_VERSION` (and
   `CALCOFI_RELEASE_PREFIX` on a staging run) — so a schema change fails the release
@@ -17,7 +15,6 @@ A block whose first line is `# readme: skip` is not executed (none is today); a 
 never is. Each block runs in its own namespace, so every one must stand alone, exactly as
 a reader pasting it would find.
 """
-import os
 import re
 import socket
 from pathlib import Path
@@ -52,7 +49,7 @@ BLOCKS = readme_blocks()
 
 
 def test_readme_has_examples():
-    assert len(BLOCKS) >= 3, "the README lost its python examples"
+    assert len(BLOCKS) >= 1, "the README lost its python examples"
     assert any("cc_get_db(" in code for _, code in BLOCKS)
 
 
@@ -60,9 +57,6 @@ def test_readme_has_examples():
 def test_readme_block_runs(label, code):
     if code.lstrip().startswith("# readme: skip"):
         pytest.skip("block opts out with `# readme: skip`")
-    needs_pg = "cc_pg_" in code
-    if needs_pg and not os.environ.get("CALCOFI_PG_TEST"):
-        pytest.skip("PostgreSQL block: set CALCOFI_PG_TEST=1 with a tunnel + ~/.pgpass")
     if not _online():
         pytest.skip("no network to storage.googleapis.com")
     ns: dict = {"__name__": "readme_block"}

@@ -11,7 +11,7 @@ from pathlib import Path
 
 __all__ = ["cc_session_info"]
 
-_DEFAULT_PKGS = ("calcofi4py", "duckdb", "psycopg", "pandas", "plotly",
+_DEFAULT_PKGS = ("calcofi4py", "duckdb", "pandas", "plotly",
                  "numpy", "jupyter_core", "ipykernel")
 
 
@@ -37,20 +37,20 @@ def cc_session_info(
 ) -> str:
     """The Python equivalent of R's ``devtools::session_info()``, as printable text.
 
-    Made for the tail of a QA/QC notebook: when the rendered HTML is kept as the
-    **archive of a cleaning run**, this block records exactly what produced it —
+    Made for the tail of a notebook: when the rendered HTML is kept as the
+    **archive of a run**, this block records exactly what produced it —
     Python, platform, package versions (``calcofi4py`` above all), and the git
     commit of any data-rule directory the run depended on.
 
     :param packages: distributions to report (missing ones are noted, not fatal)
     :param repos: ``{label: (repo_path, subpath_or_None)}`` — each reports the
-        last commit touching ``subpath`` (e.g. the QC rule registry), plus a
+        last commit touching ``subpath`` (e.g. a rule registry), plus a
         dirty-tree warning so an uncommitted rule change cannot masquerade as a
         committed one
-    :param extra: extra ``{label: value}`` lines (e.g. the PostgreSQL server
-        version captured while the connection was open)
+    :param extra: extra ``{label: value}`` lines (e.g. the release
+        version the run read)
 
-    >>> print(cc_session_info(repos={"qc_rules": (".", "metadata/qc_rules")}))
+    >>> print(cc_session_info(extra={"release": "v2026.12.19"}))
     """
     lines = [
         f"rendered_utc    {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M:%S')} UTC",
