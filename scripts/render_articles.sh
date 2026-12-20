@@ -1,20 +1,19 @@
 #!/usr/bin/env bash
 # Pre-render the articles — the Python version of R's *pre-computed vignette*.
 #
-# Each articles/*.qmd is converted with jupytext and EXECUTED with nbconvert against the
-# private PostgreSQL database through YOUR SSH tunnel and ~/.pgpass; the executed notebook
-# (outputs stored) lands in docs/articles/, which the docs workflow publishes as-is via
-# mkdocs-jupyter (execute: false). GitHub Pages therefore needs no database credentials,
-# and the site build never touches the server.
+# Each articles/*.qmd is converted with jupytext and EXECUTED with nbconvert against the public
+# database release (no account, no credentials); the executed notebook (outputs stored) lands in
+# docs/articles/, which the docs workflow publishes as-is via mkdocs-jupyter (execute: false).
+# The site build therefore never queries the release; re-render an article when its numbers
+# should follow a newer release.
 #
 # Why not `quarto render --to ipynb`: Quarto routes outputs through pandoc, which truncates
 # pandas' <div><style>…<table> HTML to its closing </div> — every DataFrame vanished.
 #
-# Needs: a server account (https://calcofi.io/docs/server-access.html) and, in the Python
-# you run this with: calcofi4py[viz] jupytext nbconvert ipykernel  (pip install -e ".[dev]").
+# Needs, in the Python you run this with: calcofi4py[viz] jupytext nbconvert ipykernel
+# (pip install -e ".[dev]") and the network.
 #   scripts/render_articles.sh && git add docs/articles && git commit -m "articles: re-rendered"
-# Name articles to render only those; one that reads only the public release (find-see-pull)
-# needs no account:
+# Name articles to render only those:
 #   scripts/render_articles.sh articles/find-see-pull.qmd
 set -euo pipefail
 cd "$(dirname "$0")/.."

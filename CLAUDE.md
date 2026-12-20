@@ -1,16 +1,18 @@
 # CLAUDE.md — calcofi4py
 
-Thin Python sibling of `calcofi4r` (`../calcofi4r`): the public database releases (DuckDB
-over Parquet on GCS, no credentials) and the CTD team's PostgreSQL working database
-(private, over SSH). **Keep the two packages in step** — same verbs, same defaults, same
-conventions (`cc_*` names, `~/.pgpass` for secrets, `PGHOST`/`PGPORT`/`PGUSER` overrides).
+Thin Python sibling of `calcofi4r` (`../calcofi4r`): the client for the public database
+releases (DuckDB over Parquet on GCS, no credentials). **Keep the two packages in step** —
+same verbs, same defaults, same conventions (`cc_*` names). Since 0.10.0 (2026-12-19) there is
+no PostgreSQL code here: the CTD team's working database was retired, and `postgres.py` /
+`ctd.py` (`cc_pg_*`, `cc_ctd_*`, `cc_propose_flags()`, the QC rules and plots) were removed in
+step with `calcofi4r`'s `cc_pg_*`. Do not add a database connection back.
 Docs are a "Python pkgdown": mkdocs-material + mkdocstrings → gh-pages →
 https://calcofi.io/calcofi4py/.
 
 ## The README is a test — `tests/test_readme.py`
 
-Every `python` block of `README.md` is executed by pytest: release blocks against the promoted
-release (online), PostgreSQL blocks under `CALCOFI_PG_TEST=1`. Each block runs in its own
+Every `python` block of `README.md` is executed by pytest against the promoted
+release (online); none is skipped. Each block runs in its own
 namespace, so a block must stand alone as a reader would paste it. The database release
 pipeline (`../workflows/test_release.qmd`) runs this file against the release it is about to
 promote, with `CALCOFI_RELEASE_VERSION` (+ `CALCOFI_RELEASE_PREFIX` on a staging run) pointing
@@ -21,16 +23,11 @@ the README and its first example named a column (`datetime_utc`) the release nev
 
 ```bash
 pip install -e ".[dev]"
-pytest -q                                        # pure-logic + (online) release tests
-CALCOFI_PG_TEST=1 PGPORT=15432 pytest -q         # + live PostgreSQL tests (they open the tunnel themselves)
+pytest -q                                        # pure-logic + (online) release tests, incl. every README block
 mkdocs serve                                     # docs locally (pip install -e ".[docs]")
-PYTHON=.venv/bin/python scripts/render_articles.sh    # re-render docs/articles/*.ipynb (needs an account)
+PYTHON=.venv/bin/python scripts/render_articles.sh    # re-render docs/articles/*.ipynb (public release, needs the network)
 scripts/deploy_server.sh                         # upgrade the SERVER copy (see below)
 ```
-
-Use `PGPORT=15432` locally when something else holds 5432 (a stale tunnel, a local
-Postgres): `cc_pg_tunnel()` leaves an occupied port alone and you silently talk to the
-wrong server.
 
 ## Releasing — the server copy is part of the release
 
@@ -43,30 +40,25 @@ wrong server.
    README itself (`hooks/readme.py`); there is no `docs/index.md` to keep in step. The site header shows the installed version automatically
    (`hooks/version.py` reads the *installed* metadata — `pip install -e .` again after a
    bump or it keeps showing the old one); nothing else is hand-maintained.
-2. **Re-render the articles through the tunnel, every bump:**
+2. **Re-render the articles when their numbers should follow a release:**
    `PYTHON=.venv/bin/python scripts/render_articles.sh`. It executes `articles/*.qmd` against
-   the live database — `cc_pg_connect(tunnel=True)` opens `ssh -N calcofi` itself (your
-   `~/.ssh/config` alias) and libpq takes the password from `~/.pgpass`
-   (`localhost:5432:calcofi:<role>:<password>`, mode 600; `fe_sendauth: no password supplied`
-   means that file is missing) — so the version each article prints is the one being
+   the public release (no account), so the version each article prints is the one being
    released. Commit `docs/articles/*.ipynb` together with the bump. If it fails part-way,
    `git checkout -- docs/articles`: jupytext overwrites the committed notebook before
-   nbconvert executes it. Articles are read-only against the database (no
-   `cc_propose_flags()`, no `write_table=`).
+   nbconvert executes it.
 3. Push to `main` → `.github/workflows/docs.yml` redeploys the docs; `test.yml` runs. Then
    **tag it**: `git tag -a vX.Y.Z -m "calcofi4py X.Y.Z — …" && git push origin vX.Y.Z` — users pin
    with `@vX.Y.Z`, and `scripts/deploy_server.sh vX.Y.Z` takes a tag. (Tags start at v0.3.5;
    earlier versions are reachable only by commit SHA.)
 4. **Deploy to the server, every time: `scripts/deploy_server.sh vX.Y.Z`.** Not optional,
    not "only if code changed", and not something to ask about or leave as a follow-up — a
-   bump is not finished until the script has printed `server calcofi4py X.Y.Z`. The CTD
-   team runs the examples in RStudio's Python console on rstudio.calcofi.io, whose
+   bump is not finished until the script has printed `server calcofi4py X.Y.Z`. People run the
+   examples in RStudio's Python console on rstudio.calcofi.io, whose
    reticulate interpreter is the rstudio container's `/opt/venv`. That copy is baked into
    the image only at build time (`CalCOFI/server` `rstudio/Dockerfile`), so after a bump it
    is stale until this script runs, and the `cc.__version__` the examples quote is wrong
-   there. It bit us on 2026-08-21: the README example called `cc_withdraw_flags()`, the
-   server had the previous version, the flag was proposed and the undo threw. Docs-only
-   bumps deploy too — the version the site quotes and the version on the server must agree.
+   there (2026-08-21: a README example called a function the server's older copy lacked).
+   Docs-only bumps deploy too — the version the site quotes and the version on the server must agree.
 5. Tell whoever is mid-session to *Session → Restart R*: reticulate embeds Python once per
    R session, so `exit` + re-`import` still returns the already-loaded module.
 
@@ -115,30 +107,19 @@ moves people forward; verified 0.3.4 → 0.3.5 in a scratch venv on 2026-08-21.
   the code travel together. Never a password, a `~/.pgpass` line, a token, or a server
   hostname that is not already in the README.
 
-## Secrets and the database — rules that are not negotiable
+## Secrets
 
-- **No secret in code, tests, docs, notebooks, or CI.** Passwords live in libpq's
-  `~/.pgpass` only; psycopg and DuckDB's postgres extension both read it natively.
-- **Do not add database credentials as GitHub secrets.** Docs articles that need the
-  database are *pre-rendered locally* (`scripts/render_articles.sh` → committed
-  `docs/articles/*.ipynb`, published by mkdocs-jupyter with `execute: false`). The Pages
-  build never touches the server, and a compromised workflow cannot reach it.
-- **Examples that write must look first, return a handle, and show the undo.** The ledger
-  (`ctd.flag`) is append-only by RLS: writers INSERT and may UPDATE only their own
-  `proposed` rows to `withdrawn` (`cc_withdraw_flags()`); curators accept/reject; nobody
-  deletes. An `INSERT … SELECT` whose WHERE matches nothing inserts nothing and says
-  nothing — the README's first example flagged a depth its cast never reached. Execute a
-  README example verbatim against the live database before publishing it, and leave no
-  `proposed` rows behind (withdraw them).
-- Articles and README examples must not change the database: no `cc_propose_flags()`,
-  no `write_table=`; show those as code, not executed.
+- **No secret in code, tests, docs, notebooks, or CI.** The package reads public Parquet over
+  HTTPS and needs none; if a credential ever returns, it lives in the environment, never in
+  the repo.
+- Articles are *pre-rendered locally* (`scripts/render_articles.sh` → committed
+  `docs/articles/*.ipynb`, published by mkdocs-jupyter with `execute: false`), so the Pages
+  build never runs a query.
 
 ## Testing
 
-Pure-logic tests always run; release tests need the network; PostgreSQL tests are gated
-on `CALCOFI_PG_TEST=1` and **open their own tunnel** (never assume one is up — the
-original two assumed it and were order-dependent). Write-path tests run inside one
-transaction and `rollback()`, so they leave no residue.
+Pure-logic tests always run; release tests (and every README block) need the network.
+`tests/test_docs.py` keeps the PostgreSQL / CTD QA/QC names retired (`RETIRED`).
 
 ## Plotly / MapLibre gotchas (cost a full day)
 

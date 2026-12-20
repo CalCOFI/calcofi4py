@@ -5,6 +5,24 @@ What was asked and what was done, one `## YYYY-MM-DD — summary title` section 
 are quoted; mid-turn messages are listed under the prompt they interrupted. Commits and tags
 are named so a reader can `git show` them. No secrets, ever.
 
+## 2026-12-19 — retire the PostgreSQL helpers and the CTD QA/QC module (0.10.0), branch retire-ctd-pg
+
+### 1. "Remove the PostgreSQL helpers and the CTD QA/QC module" (agent run from CalCOFI/workflows)
+
+**Response.** The CTD team's PostgreSQL working database was retired on 2026-12-19, so
+`src/calcofi4py/postgres.py` and `ctd.py` were deleted (read first: every function in `ctd.py`
+read or wrote the `ctd` schema, and the plot helpers took those functions' DataFrames, so nothing
+worked on release data and nothing was kept). Also removed: `tests/test_pg_live.py`,
+`tests/test_pgpass.py`, `tests/test_ctd.py` (its `cc_session_info` test moved to
+`tests/test_session.py`), the `CALCOFI_PG_TEST` skip in `tests/test_readme.py`, the README's two
+PostgreSQL sections and walkthrough link, `articles/ctd-qaqc.qmd` + its rendered notebook + nav
+entry, the PostgreSQL/CTD entries of `docs/reference.md`, the `psycopg` dependency. Version 0.9.6 →
+0.10.0 with a CHANGELOG entry naming every removed name; `tests/test_docs.py` gained a check that
+the retired names stay out of the package, `__all__` and the reference. `scripts/render_articles.sh`
+and `scripts/deploy_server.sh` stay (the remaining article and the server copy still need them), with
+the tunnel wording trimmed. One stored output line in `docs/articles/find-see-pull.ipynb`
+(`psycopg 3.3.4` in the session-info block) was deleted by hand; a re-render would drop it too.
+
 ## 2026-10-02 — find-see-pull article (WS-1002D), branch ws-1002d
 
 ### 1. "Execute the brief WS-1002D (branch id 1002d)" (agent run from CalCOFI/workflows)

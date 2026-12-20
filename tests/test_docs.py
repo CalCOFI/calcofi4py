@@ -142,3 +142,30 @@ def test_readme_hook_publishes_the_root_file_as_home(tmp_path):
     assert page is not None
     assert page.content_string == readme.replace("https://calcofi.io/calcofi4py/assets/logo.svg", "assets/logo.svg")
     assert not (ROOT / "docs" / "index.md").exists(), "keep the single source at the repo root"
+
+
+# ── the retired PostgreSQL helpers stay retired ──────────────────────────────
+
+RETIRED = ("cc_pg_connect", "cc_pg_tunnel", "cc_pg_tunnel_close", "cc_pg_attach", "cc_pgpass_user",
+           "cc_on_server", "cc_ctd_casts", "cc_ctd_scans", "cc_propose_flags", "cc_flags",
+           "cc_withdraw_flags", "cc_bin_1m", "cc_qc_spike", "cc_qc_sensor_pair", "cc_qc_range",
+           "cc_station_map", "cc_profile_plot", "cc_profile_explorer", "cc_section_plot",
+           "cc_flag_summary")
+
+
+def test_retired_names_are_gone_from_the_package_and_the_reference():
+    """The CTD team's PostgreSQL working database was retired on 2026-12-19; the package is the
+    release client only (0.10.0). A name coming back is a decision, not an accident."""
+    for name in RETIRED:
+        assert not hasattr(calcofi4py, name), f"{name} is back in calcofi4py"
+        assert name not in calcofi4py.__all__, f"{name} is back in __all__"
+    ref = (ROOT / "docs" / "reference.md").read_text()
+    for name in RETIRED:
+        assert name not in ref, f"docs/reference.md documents {name}"
+    assert not (ROOT / "src" / "calcofi4py" / "postgres.py").exists()
+    assert not (ROOT / "src" / "calcofi4py" / "ctd.py").exists()
+
+
+def test_no_postgres_dependency():
+    text = (ROOT / "pyproject.toml").read_text().lower()
+    assert "psycopg" not in text and "sshtunnel" not in text

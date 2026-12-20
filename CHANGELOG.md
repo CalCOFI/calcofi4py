@@ -7,6 +7,29 @@ on `main`. From 0.3.5 on every version is also a git tag, so it can be pinned:
 (earlier versions only by commit SHA). `calcofi4py.__version__` tells you which one
 you have. The R sibling's history is at https://calcofi.io/calcofi4r/news/.
 
+## 0.10.0 (2026-12-19)
+
+- **Breaking: the PostgreSQL helpers and the CTD QA/QC module are removed.** The CTD team's
+  multi-user PostgreSQL working database was retired on 2026-12-19 (the team said on 2026-12-17 it
+  is not needed, and it never held an accepted flag), so nothing is left for these to talk to. The
+  package is now only the client for the public database releases (DuckDB over Parquet), and
+  `calcofi4r` drops `cc_pg_connect()`, `cc_pg_tunnel()` and `cc_pg_attach()` in step.
+  Removed (`calcofi4py/postgres.py`): `cc_pg_connect()`, `cc_pg_tunnel()`, `cc_pg_tunnel_close()`,
+  `cc_pg_attach()`, `cc_pgpass_user()`, `cc_on_server()`.
+  Removed (`calcofi4py/ctd.py`): `cc_ctd_casts()`, `cc_ctd_scans()`, `cc_qc_spike()`,
+  `cc_qc_sensor_pair()`, `cc_qc_range()`, `cc_propose_flags()`, `cc_flags()`, `cc_withdraw_flags()`,
+  `cc_bin_1m()`, `cc_station_map()`, `cc_profile_plot()`, `cc_profile_explorer()`,
+  `cc_section_plot()`, `cc_flag_summary()`. Every one read or wrote the PostgreSQL `ctd` schema
+  (the plot helpers took the DataFrames those functions returned), so none had a release-data use.
+- Unchanged: `cc_get_db()`, `cc_query()`, `cc_list_versions()`, `cc_catalog()`, `cc_resolve_version()`,
+  `release_sources()`, `catalog_views()`, `view_sql()`, `view_tables()`, `read_parquet_sql()`,
+  `release_prefix()`, `qual_ok_sql()`, `QUAL_EXCLUDE`, `density_sql()`, `default_stage()`,
+  `default_denominator()`, `cc_cite()`, `cc_datasets()`, `cc_dataset_page_url()`, `interpolate()`,
+  `Surface`, `cc_session_info()`. The README examples run as before.
+- The `psycopg` dependency is gone: `pip install calcofi4py` now needs only `duckdb`. The README's
+  PostgreSQL sections, the *CTD QA/QC walkthrough* article and the PostgreSQL entries of the API
+  reference are gone with the code. `cc_session_info()` no longer lists `psycopg` by default.
+
 ## 0.9.6 (2026-11-13)
 
 - `release_sources()` reads an object path once however often a catalog lists it. Releases

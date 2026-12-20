@@ -4,7 +4,7 @@
 # main; served at https://calcofi.io/calcofi4py/ (CalCOFI org Pages domain).
 site_name: calcofi4py
 site_url: https://calcofi.io/calcofi4py/
-site_description: CalCOFI Python helpers — public database releases (DuckDB over Parquet) and the CTD team's PostgreSQL working database
+site_description: CalCOFI Python helpers — the client for the public database releases (DuckDB over Parquet)
 repo_url: https://github.com/CalCOFI/calcofi4py
 repo_name: CalCOFI/calcofi4py
 edit_uri: edit/main/docs/
@@ -45,15 +45,14 @@ nav:
   - Citing CalCOFI data: citing.md
   - Articles:
       - From a dataset page to a data frame: articles/find-see-pull.ipynb
-      - CTD QA/QC walkthrough: articles/ctd-qaqc.ipynb
   - API reference: reference.md
   - Changelog: changelog.md
 
 plugins:
   - search
   # articles = pre-rendered notebooks (the R "precomputed vignette"): scripts/render_articles.sh
-  # executes articles/*.qmd locally through the author's tunnel + ~/.pgpass and commits the
-  # executed .ipynb; the site build only publishes stored outputs, so CI holds no credentials.
+  # executes articles/*.qmd locally against the public release and commits the executed
+  # .ipynb; the site build only publishes stored outputs, so CI never queries the release.
   - mkdocs-jupyter:
       execute: false
       include_source: true

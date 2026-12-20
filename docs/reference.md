@@ -16,35 +16,7 @@ See [Citing CalCOFI data](citing.md) for a walkthrough.
 
 ::: calcofi4py.cite.cc_cite
 
-## PostgreSQL (CTD QA/QC working database)
-
-::: calcofi4py.postgres.cc_pg_connect
-::: calcofi4py.postgres.cc_pg_tunnel
-::: calcofi4py.postgres.cc_pg_tunnel_close
-::: calcofi4py.postgres.cc_pg_attach
-::: calcofi4py.postgres.cc_pgpass_user
-::: calcofi4py.postgres.cc_on_server
-
-## CTD QA/QC (`ctd` schema)
-
-Read casts and scans, run the portable QC rules, propose flags, derive clean
-products, and plot — see the worked notebook
-[clean_ctd_cruise-var](https://calcofi.io/workflows/clean_ctd_cruise-var.html).
-
-::: calcofi4py.ctd.cc_ctd_casts
-::: calcofi4py.ctd.cc_ctd_scans
-::: calcofi4py.ctd.cc_qc_spike
-::: calcofi4py.ctd.cc_qc_sensor_pair
-::: calcofi4py.ctd.cc_qc_range
-::: calcofi4py.ctd.cc_propose_flags
-::: calcofi4py.ctd.cc_flags
-::: calcofi4py.ctd.cc_withdraw_flags
-::: calcofi4py.ctd.cc_bin_1m
-::: calcofi4py.ctd.cc_station_map
-::: calcofi4py.ctd.cc_profile_plot
-::: calcofi4py.ctd.cc_profile_explorer
-::: calcofi4py.ctd.cc_section_plot
-::: calcofi4py.ctd.cc_flag_summary
+## Reproducibility
 
 ::: calcofi4py.session.cc_session_info
 
